@@ -103,18 +103,17 @@ async function load(){
 }
 async function persist(){
  const o=JSON.parse(JSON.stringify(S));ls("suiren",JSON.stringify(o));
- if(FB&&uid&&ref){try{await FB.setDoc(ref,o);setStat("クラウドに保存しました")}catch(e){setStat("クラウド保存に失敗しました（このブラウザには保存済み）")}}
+ if(FB&&uid&&ref){try{await FB.set(ref,o);setStat("クラウドに保存しました")}catch(e){setStat("クラウド保存に失敗しました（このブラウザには保存済み）")}}
 }
 window.fbInit=()=>{
  FB=window.FB;$("auth").classList.remove("hide");
  FB.onAuthStateChanged(FB.auth,u=>{
   if(unsub){unsub();unsub=null}
   if(!u){uid=null;ref=null;$("who").textContent="";$("login").classList.remove("hide");$("logout").classList.add("hide");return}
-  uid=u.uid;ref=FB.doc(FB.db,"users",uid,"data","state");
+  uid=u.uid;ref=FB.ref(FB.db,"users/"+uid+"/state");
   $("who").textContent=u.displayName||u.email||"";$("login").classList.add("hide");$("logout").classList.remove("hide");
-  unsub=FB.onSnapshot(ref,s=>{
-   if(s.metadata.hasPendingWrites)return;
-   if(s.exists()){S=Object.assign({body:[],work:[],checks:{}},s.data());ls("suiren",JSON.stringify(S));render();setStat("クラウドと同期中")}
+  unsub=FB.onValue(ref,s=>{
+   if(s.exists()){S=Object.assign({body:[],work:[],checks:{}},s.val());ls("suiren",JSON.stringify(S));render();setStat("クラウドと同期中")}
    else{persist()}
   },e=>setStat("同期エラー："+(e.code||"")));
  });
@@ -252,13 +251,13 @@ render();load();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,setDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getDatabase,ref,set,onValue} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 // ▼ Firebaseコンソールの「ウェブアプリ」設定の値に置き換えてください
-const cfg={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT",appId:"YOUR_APP_ID"};
+const cfg={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",databaseURL:"https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"YOUR_PROJECT",appId:"YOUR_APP_ID"};
 try{
  if(cfg.apiKey.startsWith("YOUR_"))throw new Error("firebase config not set");
  const app=initializeApp(cfg);
- window.FB={auth:getAuth(app),db:getFirestore(app),doc,setDoc,onSnapshot,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged};
+ window.FB={auth:getAuth(app),db:getDatabase(app),ref,set,onValue,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged};
  window.fbInit&&window.fbInit();
 }catch(e){console.warn(e.message)}
 </script>
