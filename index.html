@@ -34,12 +34,12 @@ svg{width:100%;height:auto;max-width:100%}
 <h1>🪷 睡蓮のジムノート</h1>
 <div class="sub">身長 166cm ／ メニュー・記録・推移</div>
 <div id="auth" class="row hide" style="align-items:center;margin-top:8px;flex-wrap:nowrap"><span id="who" class="sub" style="flex:1;min-width:0"></span><button class="chip" id="login" style="flex:0 0 auto;padding:8px 12px">Googleでログイン</button><button class="chip hide" id="logout" style="flex:0 0 auto;padding:8px 12px">ログアウト</button></div>
-<nav id="nav"><button data-t="menu" class="on">メニュー</button><button data-t="log">記録</button><button data-t="graph">推移</button></nav>
+<nav id="nav"><button data-t="menu" class="on">メニュー</button><button data-t="log">記録</button><button data-t="food">食事</button><button data-t="graph">推移</button></nav>
 
 <section id="menu">
- <details class="card"><summary>使うマシンを選ぶ（外したマシンはメニューから除きます）</summary><div id="use" style="margin-top:8px"></div></details>
  <div class="row" id="days" style="margin-bottom:10px"></div>
  <div class="card"><h2 id="dtitle"></h2><div class="sub" id="dnote"></div><div id="exs"></div></div>
+ <details class="card"><summary>マシンずかん（名前・使い方・写真）</summary><div class="sub" style="margin:6px 0">ジムによって形は少し違います。ジムで撮った写真を追加すると、ここに表示されます。</div><div id="guide"></div></details>
  <div class="card sub">はじめは軽い重さで「あと2〜3回できそう」くらいが目安です。膝や腰に痛みが出たら無理せず中止し、不安があれば医師に相談してください。</div>
 </section>
 
@@ -66,6 +66,20 @@ svg{width:100%;height:auto;max-width:100%}
  <div class="card"><h2>履歴</h2><div id="hist"></div><div class="msg" id="stor"></div></div>
 </section>
 
+<section id="food" class="hide">
+ <div class="card"><h2>目標カロリー</h2>
+  <div class="row"><div><label>年齢</label><input id="pa" inputmode="numeric"></div><div><label>性別</label><select id="ps"><option value="">選択</option><option value="f">女性</option><option value="m">男性</option></select></div></div>
+  <div class="row" style="margin-top:8px"><div><label>活動量</label><select id="pl"><option value="1.2">低い（ほぼ座り仕事）</option><option value="1.375">ふつう（週2〜3回運動）</option><option value="1.55">高い（よく動く）</option></select></div><div><label>1日に減らす量 kcal</label><input id="pc" inputmode="numeric"></div></div>
+  <div class="msg" id="tgt"></div>
+  <div class="msg">基礎代謝はMifflin-St Jeor式、体重は最新の記録を使います。目標は維持カロリーから引いた値で、基礎代謝と下限（女性1200・男性1500kcal）を下回らないようにしています。あくまで目安です。</div>
+ </div>
+ <div class="card"><div class="row"><div><label>日付</label><input type="date" id="fd"></div><div><label>食事</label><select id="ft"></select></div></div></div>
+ <div class="row" id="sum"></div>
+ <div class="card"><h2>食品から追加</h2><div class="row"><div style="flex:3"><select id="fm"></select></div><div style="flex:1;min-width:60px"><input id="fq" inputmode="decimal" value="1" aria-label="数量"></div></div><button class="btn alt" id="fadd">追加</button><div class="msg">kcalは目安です。商品に栄養表示があれば、そちらを優先して下の手入力を使ってください。</div></div>
+ <div class="card"><h2>手入力で追加</h2><div class="row"><div style="flex:2"><label>名前</label><input id="mn"></div><div><label>kcal</label><input id="mk" inputmode="decimal"></div><div><label>たんぱく質g</label><input id="mp" inputmode="decimal"></div></div><button class="btn alt" id="madd">追加</button></div>
+ <div class="card"><h2>この日の食事</h2><div id="flist"></div></div>
+</section>
+
 <section id="graph" class="hide">
  <div class="row" id="stats"></div>
  <div class="row" style="align-items:center;margin-bottom:10px;flex-wrap:nowrap"><button class="chip" id="wp" style="flex:0 0 52px;min-width:0">◀</button><div id="wl2" style="flex:1;min-width:0;text-align:center;font-weight:600"></div><button class="chip" id="wn" style="flex:0 0 52px;min-width:0">▶</button></div>
@@ -74,6 +88,7 @@ svg{width:100%;height:auto;max-width:100%}
  <div class="card"><h2>体脂肪率（%）</h2><div id="g2"></div></div>
  <div class="card"><h2>運動時間（分・1日の合計）</h2><div id="g3"></div></div>
  <div class="card"><h2>消費カロリー（kcal・1日の合計）</h2><div id="g4"></div></div>
+ <div class="card"><h2>摂取カロリー（kcal・食事の合計）</h2><div id="g5"></div></div>
  <h2 style="margin-top:18px">週ごとの推移（月曜はじまり）</h2>
  <div class="card"><h2>週平均の体重（kg）</h2><div id="w1"></div></div>
  <div class="card"><h2>週平均の体脂肪率（%）</h2><div id="w2"></div></div>
@@ -83,16 +98,11 @@ svg{width:100%;height:auto;max-width:100%}
 
 <script>
 const H=166, MACH=["ランニングマシン","エアロバイク","リカンベントバイク","エリプティカル","レッグプレス＆カーフレイズ","レッグエクステンション","シーテッドレッグカール","ラットプルダウン","フライ","チェストプレス","クランチ＆バック","スミスマシン","アブドミナルボード","後屈台"];
-const DAYS_OLD={
- A:{t:"A：下半身＋バイク",n:"脚の大きな筋肉を使って代謝アップ。",e:[["エアロバイク","5〜10分（ウォームアップ）"],["レッグプレス","12回×2〜3セット"],["レッグエクステンション","12回×2セット"],["シーテッドレッグカール","12回×2セット"],["カーフレイズ","15回×2セット"],["リカンベントバイク","15〜20分（会話できる強さ）"]]},
- B:{t:"B：上半身＋エリプティカル",n:"押す・引くをバランスよく。",e:[["チェストプレス","12回×2〜3セット"],["ラットプルダウン","12回×2〜3セット"],["フライ","12回×2セット"],["スミスマシン","ショルダープレスかロウを軽めに 10回×2"],["エリプティカル","15〜20分"]]},
- C:{t:"C：体幹＋ウォーキング",n:"膝にやさしく歩き中心。慣れたら傾斜や速度を少しずつ。",e:[["ランニングマシン","20〜30分（速度4〜5km/hの早歩き、傾斜1〜3）"],["クランチ＆バック","12回×2セット"],["アブドミナルボード","10回×2セット"],["後屈台","10回×2セット（ゆっくり、反りすぎない）"],["ストレッチ","5分"]]}
-};
 const iso=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 const INIT={body:[{id:"i1",d:"2026-12-15",w:89.4,f:36.6,v:11}],work:[{id:"i2",d:"2026-12-15",m:"ランニングマシン",t:10.2,c:31,k:0.557,l:"3.7km/h 傾斜0"},{id:"i3",d:"2026-12-15",m:"エアロバイク",t:10,c:"",k:"",l:"レベル9"}],checks:{}};
-let S=JSON.parse(JSON.stringify(INIT)),day="A";
+let S=JSON.parse(JSON.stringify(INIT)),day="1";
 
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 let FB=null,uid=null,ref=null,unsub=null;
@@ -121,34 +131,13 @@ window.fbInit=()=>{
 $("login").onclick=async()=>{try{await FB.signInWithPopup(FB.auth,new FB.GoogleAuthProvider())}catch(e){setStat("ログインできませんでした："+(e.code||""))}};
 $("logout").onclick=()=>{if(FB)FB.signOut(FB.auth)};
 
-/* weight-loss menu */
-const G={cardio:["ランニングマシン","エアロバイク","リカンベントバイク","エリプティカル"],lower:["レッグプレス＆カーフレイズ","レッグエクステンション","シーテッドレッグカール","スミスマシン"],upper:["チェストプレス","ラットプルダウン","フライ"],core:["クランチ＆バック","アブドミナルボード","後屈台"]};
-const CT={"ランニングマシン":"早歩き（4〜5km/h・傾斜2〜4）25〜30分","エアロバイク":"25〜30分（会話できる強さ）","リカンベントバイク":"25〜30分（会話できる強さ）","エリプティカル":"20〜25分（腕も大きく動かす）"};
-const ST={"レッグプレス＆カーフレイズ":"レッグプレス 12〜15回×3、カーフレイズ 15回×2","スミスマシン":"スクワット（軽め）12回×3","フライ":"12〜15回×2〜3"};
-let DAYS=buildDays();
-function buildDays(){
- const u=S.use||MACH,pick=g=>G[g].filter(m=>u.includes(m)),cs=pick("cardio");
- const cardio=i=>cs.length?[cs[i%cs.length],CT[cs[i%cs.length]]]:null;
- const strength=g=>pick(g).map(m=>[m,ST[m]||"12〜15回×3セット（休憩30〜60秒）"]);
- const mk=(t,n,i,g)=>{const e=[];const c=cardio(i);if(c)e.push(c);e.push(...strength(g));if(e.length<2)e.push(["（使うマシンを選んでください）",""]);e.push(["ストレッチ","5分"]);return{t,n,e}};
- return{A:mk("A：有酸素＋下半身","大きな脚の筋肉で消費を増やす日。先に筋トレ、最後に有酸素でも可。",0,"lower"),B:mk("B：有酸素＋上半身","押す・引くをバランスよく。",1,"upper"),C:mk("C：有酸素＋体幹","体幹は反動を使わずゆっくり。",2,"core"),D:circ()};
-}
-function circ(){
- const u=S.use||MACH,pick=g=>G[g].filter(m=>u.includes(m)),cs=pick("cardio"),lo=pick("lower"),up=pick("upper"),co=pick("core");
- const st=[];for(let i=0;i<3;i++){if(lo[i])st.push(lo[i]);if(up[i])st.push(up[i])}
- const c=i=>cs.length?cs[i%cs.length]:null,e=[];
- if(c(0))e.push([c(0),"0〜5分　ウォームアップ（軽く）"]);
- if(st.length)e.push(["サーキット（5〜25分ごろ）："+st.join(" → "),"各15回ずつ、休まず次のマシンへ移動。これを2周（1周8〜10分）。重さは「15回できて、まだ少し余裕がある」くらい。下半身と上半身を交互にすると、休まなくても続けやすいです"]);
- if(c(1))e.push([c(1),"25〜45分　20分、一定ペース（会話できる強さ）"]);
- if(co.length)e.push(["体幹（45〜55分ごろ）："+co.join(" → "),"各12〜15回を休まず2周"]);
- if(c(2))e.push([c(2),"55〜60分　クールダウン（ゆっくり）＋ストレッチ"]);
- if(!e.length)e.push(["（使うマシンを選んでください）",""]);
- return{t:"60分ノンストップ（休憩なし）",n:"マシン間の移動だけで続けるコース。時間が少しオーバーしてもOK。息が上がりすぎる・めまい・痛みがあれば中止して、水分は取りながら進めてください。",e}}
-function renderUse(){$("use").innerHTML=MACH.map(m=>`<label class="ex" style="font-size:14px;color:var(--tx)"><input type="checkbox" data-u="${esc(m)}" ${(S.use||MACH).includes(m)?"checked":""}>${esc(m)}</label>`).join("")+'<div class="sub" style="margin-top:6px">減量の目安：有酸素を合計で週150分以上、筋トレは週2〜3回。A・B・Cを順番に回し、空いた日は有酸素だけ20〜30分でもOKです。</div>'}
-$("use").onchange=e=>{const m=e.target.dataset.u;if(!m)return;const u=new Set(S.use||MACH);e.target.checked?u.add(m):u.delete(m);S.use=MACH.filter(x=>u.has(x));persist();render()};
+const CIRC=[["エアロバイク","0〜5分　ウォームアップ（軽く）"],["サーキット2周（5〜30分）","レッグプレス → ラットプルダウン → シーテッドレッグカール → チェストプレス → クランチ＆バック。各12〜15回、休まず次のマシンへ（1周約12分）。重さは「あと2〜3回できる」くらい"]];
+const CARD={1:["ランニングマシン","30〜55分　傾斜ウォーキング25分（速度4〜5km/h、傾斜3〜5）"],2:["リカンベントバイク","30〜55分　25分（会話できる強さ）"],3:["エアロバイク","30〜55分　25分（慣れたら「30秒やや強く、90秒ゆるく」の繰り返し）"]};
+const END=[["クールダウン＋ストレッチ","55〜60分　バイクをゆっくり、または歩いて呼吸を整える"]];
+const DAYS={};[1,2,3].forEach(i=>DAYS[i]={t:i+"回目：全身サーキット＋有酸素（約60分）",n:"週2回なら1・2回目、週3回なら1日あけて1〜3回目。痛み・めまい・息苦しさが出たらすぐ中止してください。",e:[...CIRC,CARD[i],...END]});
 /* menu */
 function renderMenu(){
- $("days").innerHTML=Object.keys(DAYS).map(k=>`<button class="chip ${k===day?"on":""}" data-d="${k}">${k==="D"?"60分":k}</button>`).join("");
+ $("days").innerHTML=Object.keys(DAYS).map(k=>`<button class="chip ${k===day?"on":""}" data-d="${k}">${k}回目</button>`).join("");
  const D=DAYS[day];$("dtitle").textContent=D.t;$("dnote").textContent=D.n;
  const t=iso();
  $("exs").innerHTML=D.e.map((x,i)=>{const key=t+"|"+day+"|"+i,on=S.checks[key];
@@ -160,7 +149,7 @@ $("exs").onchange=e=>{const k=e.target.dataset.k;if(!k)return;S.checks[k]=e.targ
 /* tabs */
 $("nav").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;
  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
- ["menu","log","graph"].forEach(t=>$(t).classList.toggle("hide",t!==b.dataset.t));
+ ["menu","log","food","graph"].forEach(t=>$(t).classList.toggle("hide",t!==b.dataset.t));
  if(b.dataset.t==="graph")renderGraph()};
 
 /* forms */
@@ -238,6 +227,7 @@ function renderGraph(){
  $("g2").innerHTML=dchart(days,dv(days,S.body,"f"),"#e0749a");
  $("g3").innerHTML=dchart(days,dv(days,S.work,"t","sum"),"#2e9e6b",true);
  $("g4").innerHTML=dchart(days,dv(days,S.work,"c","sum"),"#e8a33d",true);
+ $("g5").innerHTML=dchart(days,dv(days,S.meals||[],"k","sum"),"#c0563f",true);
  const wkOf=d=>{const t=new Date(d+"T00:00:00");t.setDate(t.getDate()-(t.getDay()+6)%7);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
  const grp=(arr,key,agg)=>{const m={};arr.forEach(x=>{if(typeof x[key]==="number"){(m[wkOf(x.d)]=m[wkOf(x.d)]||[]).push(x[key])}});return Object.keys(m).sort().map(k=>{const v=m[k],s=v.reduce((a,c)=>a+c,0);return{d:k,y:Math.round((agg==="avg"?s/v.length:s)*10)/10}})};
  $("w1").innerHTML=chart(grp(S.body,"w","avg"),"#8a5cc2","");
@@ -245,7 +235,40 @@ function renderGraph(){
  $("w3").innerHTML=chart(grp(S.work,"t","sum"),"#2e9e6b","");
  $("w4").innerHTML=chart(grp(S.work,"c","sum"),"#e8a33d","");
 }
-function render(){DAYS=buildDays();renderMenu();renderHist();renderUse()}
+const INFO={"ランニングマシン": "動くベルトの上を歩く・走る機械。画面で速度と傾斜を決める。サイドレールに立ってスタートを押し、ベルトが動いてから乗る。", "エアロバイク": "ふつうの自転車型。サドルにまたがり、ペダルをこぐ。サドルの高さは、ペダルが一番下のとき膝が軽く曲がるくらい。", "リカンベントバイク": "背もたれ付きの椅子に座り、足を前に出してこぐ自転車。腰や膝の負担が少ない。", "エリプティカル": "ペダルに立ち、足と取っ手を前後に動かす。スキーに近い動きで、膝への衝撃が少ない。", "レッグプレス＆カーフレイズ": "座って足でプレートを押す機械。足裏全体で押すと太もも・お尻、つま先だけで押すとふくらはぎ(カーフレイズ)。", "レッグエクステンション": "座って足首のパッドを、膝から前へ持ち上げる。太ももの前側に効く。", "シーテッドレッグカール": "座って足首のパッドを、下から後ろへ引く。太ももの裏側に効く。", "ラットプルダウン": "上のバーを握り、座って胸の前へ引き下げる。背中に効く。", "フライ": "座って、両腕を鳥の羽ばたきのように前で閉じる。胸に効く。", "チェストプレス": "座ってグリップを前に押し出す。胸と腕に効く。", "クランチ＆バック": "座って体を前に丸める(腹筋)、後ろへ反らす(背筋)を切り替えられる機械。", "スミスマシン": "レールに沿ってバーが上下する機械。スクワットやショルダープレスに使う。軽い重さから。", "アブドミナルボード": "斜めのボードに寝て、上体を起こす腹筋台。", "後屈台": "腰をパッドで支え、上体をゆっくり反らして戻す背筋台。反りすぎない。"};
+function renderGuide(){
+ const im=S.imgs||{};
+ $("guide").innerHTML=MACH.map((m,i)=>`<div class="item" style="display:block"><div style="display:flex;gap:10px;align-items:flex-start">${im[m]?`<img src="${im[m]}" alt="${esc(m)}" style="width:96px;height:96px;object-fit:cover;border-radius:10px;flex:none">`:`<div style="width:96px;height:96px;border-radius:10px;background:var(--ac2);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--sub);flex:none">写真なし</div>`}<div style="min-width:0"><b>${esc(m)}</b><div class="sub">${esc(INFO[m]||"")}</div><div style="margin-top:4px;display:flex;gap:12px;flex-wrap:wrap;font-size:13px"><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(m+" ジム マシン")}" target="_blank" rel="noopener" style="color:var(--ac)">画像を検索</a><label style="color:var(--ac);cursor:pointer;display:inline">写真を追加<input type="file" accept="image/*" data-p="${i}" hidden></label>${im[m]?`<button data-x="${i}" style="border:0;background:none;color:var(--sub);cursor:pointer;padding:0">写真を消す</button>`:""}</div></div></div></div>`).join("");
+}
+function thumb(f){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const r=Math.min(1,300/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*r;c.height=im.height*r;c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.65))};im.onerror=()=>rej(new Error("x"));im.src=u})}
+$("guide").onchange=async e=>{const i=e.target.dataset.p;if(i==null||!e.target.files[0])return;try{S.imgs=S.imgs||{};S.imgs[MACH[i]]=await thumb(e.target.files[0]);persist();renderGuide()}catch(x){}};
+$("guide").onclick=e=>{const b=e.target.closest("[data-x]");if(!b)return;if(S.imgs)delete S.imgs[MACH[b.dataset.x]];persist();renderGuide()};
+/* food */
+const MEALS=["朝食","昼食","夕食","間食"];
+const FOODS=[["ごはん 茶碗1杯(150g)",252,3.8],["ごはん 小盛り(100g)",168,2.5],["おにぎり 1個",180,4],["食パン6枚切り 1枚",158,5.6],["卵 1個(M)",76,6.2],["納豆 1パック",90,7.4],["鶏むね肉(皮なし) 100g",108,22.3],["鶏もも肉(皮つき) 100g",204,16.6],["サラダチキン 1パック",110,23],["豚ロース 100g",263,19.3],["鮭 1切れ(80g)",107,17.8],["木綿豆腐 1/2丁(150g)",108,9.9],["牛乳 コップ1杯(200ml)",134,6.6],["無糖ヨーグルト 100g",62,3.6],["バナナ 1本",86,1.1],["りんご 1/2個",86,0.3],["味噌汁 1杯",40,3],["唐揚げ 1個",90,6],["プロテイン 1杯(30g)",115,22],["カップ麺 1個",350,10],["ビール 350ml",140,0.5]];
+$("fm").innerHTML=FOODS.map((f,i)=>`<option value="${i}">${esc(f[0])}（${f[1]}kcal）</option>`).join("");
+$("ft").innerHTML=MEALS.map(m=>`<option>${m}</option>`).join("");
+{const h=new Date().getHours();$("ft").value=h<10?"朝食":h<15?"昼食":h<21?"夕食":"間食"}
+$("fd").value=iso();
+function latestW(){const b=S.body.filter(x=>typeof x.w==="number").sort((a,c)=>a.d.localeCompare(c.d));return b.length?b[b.length-1].w:null}
+function target(){const p=S.prof||{},w=latestW();if(!p.age||!p.sex||!w)return null;
+ const bmr=10*w+6.25*H-5*p.age+(p.sex==="m"?5:-161),tdee=bmr*(+p.act||1.375),cut=(p.cut===undefined||p.cut==="")?400:+p.cut,floor=Math.max(bmr,p.sex==="m"?1500:1200),raw=tdee-cut;
+ return{w,bmr,tdee,goal:Math.max(raw,floor),limited:raw<floor,pro:w*1.2}}
+function setv(id,v){if(document.activeElement!==$(id))$(id).value=v}
+function renderFood(){
+ const p=S.prof||{};setv("pa",p.age||"");setv("ps",p.sex||"");setv("pl",p.act||"1.375");setv("pc",p.cut===undefined?400:p.cut);
+ const T=target(),d=$("fd").value,items=(S.meals||[]).filter(x=>x.d===d),K=items.reduce((a,x)=>a+(+x.k||0),0),P=items.reduce((a,x)=>a+(+x.p||0),0);
+ $("tgt").innerHTML=T?`体重${T.w}kgで計算：基礎代謝 約${Math.round(T.bmr)}kcal／維持 約${Math.round(T.tdee)}kcal<br><b>1日の目標 ${Math.round(T.goal)}kcal</b>（たんぱく質 約${Math.round(T.pro)}g）${T.limited?"<br>安全のため下限に合わせています。":""}`:"年齢と性別を入れると、目標カロリーが計算されます。";
+ $("sum").innerHTML=`<div class="card stat"><span class="sub">摂取</span><b>${Math.round(K)}kcal</b></div>${T?`<div class="card stat"><span class="sub">残り</span><b>${Math.round(T.goal-K)}kcal</b></div>`:""}<div class="card stat"><span class="sub">たんぱく質</span><b>${Math.round(P)}g</b></div>`;
+ $("flist").innerHTML=items.length?MEALS.map(m=>{const g=items.filter(x=>x.t===m);return g.length?`<div class="sub" style="margin-top:6px">${m}　${Math.round(g.reduce((a,x)=>a+(+x.k||0),0))}kcal</div>`+g.map(x=>`<div class="item"><span>${esc(x.n)}<br><span class="sub">${Math.round(x.k)}kcal${x.p?"／たんぱく質"+x.p+"g":""}</span></span><button data-fx="${esc(x.id)}" aria-label="削除">✕</button></div>`).join(""):""}).join(""):'<div class="sub">まだ記録がありません</div>';
+}
+["pa","ps","pl","pc"].forEach(id=>$(id).onchange=()=>{S.prof={age:num($("pa").value),sex:$("ps").value,act:$("pl").value,cut:$("pc").value===""?"":num($("pc").value)};persist();renderFood()});
+$("fd").onchange=renderFood;
+function addMeal(n,k,p){S.meals=S.meals||[];S.meals.push({id:"m"+Date.now(),d:$("fd").value,t:$("ft").value,n,k,p});persist();renderFood()}
+$("fadd").onclick=()=>{const f=FOODS[$("fm").value],q=parseFloat($("fq").value)||1;addMeal(f[0]+(q!==1?" ×"+q:""),Math.round(f[1]*q),Math.round(f[2]*q*10)/10)};
+$("madd").onclick=()=>{const k=num($("mk").value),n=$("mn").value.trim();if(k===""||!n){(k===""?$("mk"):$("mn")).focus();return}addMeal(n,k,num($("mp").value)||0);["mn","mk","mp"].forEach(i=>$(i).value="")};
+$("flist").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;S.meals=(S.meals||[]).filter(x=>x.id!==b.dataset.fx);persist();renderFood()};
+function render(){renderMenu();renderHist();renderGuide();renderFood()}
 render();load();
 </script>
 <script type="module">
@@ -253,7 +276,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getDatabase,ref,set,onValue} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 // ▼ Firebaseコンソールの「ウェブアプリ」設定の値に置き換えてください
-const cfg={apiKey:"AIzaSyBBH5AHotapvwmBvvQ_mynC7IfO6_l6rxI",authDomain:"amaironeiro-4b816.firebaseapp.com",databaseURL:"https://amaironeiro-4b816-default-rtdb.asia-southeast1.firebasedatabase.app/",projectId:"amaironeiro-4b816",appId:"1:274463060132:web:e28ca8b1dd563841eeb631"};
+const cfg={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",databaseURL:"https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"YOUR_PROJECT",appId:"YOUR_APP_ID"};
 try{
  if(cfg.apiKey.startsWith("YOUR_"))throw new Error("firebase config not set");
  const app=initializeApp(cfg);
