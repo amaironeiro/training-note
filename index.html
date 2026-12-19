@@ -63,7 +63,9 @@ svg{width:100%;height:auto;max-width:100%}
   <div class="row" style="margin-top:8px"><div><label>速度/レベル/重量</label><input id="wl" placeholder="例 3.7km/h、レベル9、20kg×12×3"></div></div>
   <button class="btn" id="saveW">運動を保存</button>
  </div>
+ <div class="card"><h2>歩数</h2><div class="row"><div><label>日付</label><input type="date" id="sd"></div><div><label>歩数</label><input id="sn" inputmode="numeric"></div></div><button class="btn" id="saveS">歩数を保存</button><div class="msg">同じ日に保存すると上書きされます。</div></div>
  <div class="card"><h2>履歴</h2><div id="hist"></div><div class="msg" id="stor"></div></div>
+ <div class="card"><h2>バックアップ</h2><div class="sub">記録をテキストで書き出し・読み込みできます（マシンの写真は除きます）。サイトを更新する前に書き出しておくと安心です。</div><div class="row" style="margin-top:8px"><button class="btn alt" id="bkx" style="margin-top:0">書き出す</button><button class="btn alt" id="bki" style="margin-top:0">読み込む</button></div><textarea id="bkt" rows="5" style="margin-top:8px" placeholder="ここに書き出されます／読み込むデータを貼り付け"></textarea><div class="msg" id="bkm"></div></div>
 </section>
 
 <section id="food" class="hide">
@@ -75,12 +77,14 @@ svg{width:100%;height:auto;max-width:100%}
  </div>
  <div class="card"><div class="row"><div><label>日付</label><input type="date" id="fd"></div><div><label>食事</label><select id="ft"></select></div></div></div>
  <div class="row" id="sum"></div>
+ <div class="card" id="bal"></div>
  <div class="card"><h2>食品から追加</h2><div class="row"><div style="flex:3"><select id="fm"></select></div><div style="flex:1;min-width:60px"><input id="fq" inputmode="decimal" value="1" aria-label="数量"></div></div><button class="btn alt" id="fadd">追加</button><div class="msg">kcalは目安です。商品に栄養表示があれば、そちらを優先して下の手入力を使ってください。</div></div>
  <div class="card"><h2>手入力で追加</h2><div class="row"><div style="flex:2"><label>名前</label><input id="mn"></div><div><label>kcal</label><input id="mk" inputmode="decimal"></div><div><label>たんぱく質g</label><input id="mp" inputmode="decimal"></div></div><button class="btn alt" id="madd">追加</button></div>
  <div class="card"><h2>この日の食事</h2><div id="flist"></div></div>
 </section>
 
 <section id="graph" class="hide">
+ <div class="card"><h2>目標</h2><div class="row"><div><label>目標体重 kg</label><input id="gw" inputmode="decimal"></div><div><label>期限</label><input type="date" id="gd"></div></div><div class="msg" id="gtxt"></div></div>
  <div class="row" id="stats"></div>
  <div class="row" style="align-items:center;margin-bottom:10px;flex-wrap:nowrap"><button class="chip" id="wp" style="flex:0 0 52px;min-width:0">◀</button><div id="wl2" style="flex:1;min-width:0;text-align:center;font-weight:600"></div><button class="chip" id="wn" style="flex:0 0 52px;min-width:0">▶</button></div>
  <h2>日ごと（選んだ週）</h2>
@@ -89,12 +93,15 @@ svg{width:100%;height:auto;max-width:100%}
  <div class="card"><h2>運動時間（分・1日の合計）</h2><div id="g3"></div></div>
  <div class="card"><h2>消費カロリー（kcal・1日の合計）</h2><div id="g4"></div></div>
  <div class="card"><h2>摂取カロリー（kcal・食事の合計）</h2><div id="g5"></div></div>
+ <div class="card"><h2>歩数（歩）</h2><div id="g6"></div></div>
+ <div class="card"><h2>収支（kcal・マイナスが減量）</h2><div id="g7"></div></div>
  <div class="row" style="margin-top:18px;flex-wrap:nowrap"><button class="chip on" data-gm="week">週ごと</button><button class="chip" data-gm="month">月ごと</button></div>
  <h2 id="gh" style="margin-top:10px"></h2>
  <div class="card"><h2 id="wt1"></h2><div id="w1"></div></div>
  <div class="card"><h2 id="wt2"></h2><div id="w2"></div></div>
  <div class="card"><h2 id="wt3"></h2><div id="w3"></div></div>
  <div class="card"><h2 id="wt4"></h2><div id="w4"></div></div>
+ <div class="card"><h2 id="wt5"></h2><div id="w5"></div></div>
 </section>
 
 <script>
@@ -163,10 +170,10 @@ $("saveB").onclick=()=>{const w=num($("bw").value);if(w===""){$("bw").focus();re
 $("saveW").onclick=()=>{S.work.push({id:"w"+Date.now(),d:$("wd").value,m:$("wm").value,t:num($("wt").value),c:num($("wc").value),k:num($("wk").value),l:$("wl").value});
  persist();["wt","wc","wk","wl"].forEach(i=>$(i).value="");render()};
 $("hist").onclick=e=>{const b=e.target.closest("[data-del]");if(!b)return;const id=b.dataset.del;
- S.body=S.body.filter(x=>x.id!==id);S.work=S.work.filter(x=>x.id!==id);persist();render()};
+ S.body=S.body.filter(x=>x.id!==id);S.work=S.work.filter(x=>x.id!==id);S.steps=(S.steps||[]).filter(x=>x.id!==id);persist();render()};
 function renderHist(){
  const all=[...S.body.map(x=>({id:x.id,d:x.d,s:`体組成　${x.w}kg／${x.f||"–"}%／内臓脂肪${x.v||"–"}`})),
-  ...S.work.map(x=>({id:x.id,d:x.d,s:`${x.m}　${[x.t&&x.t+"分",x.c&&x.c+"kcal",x.k&&x.k+"km",x.l].filter(Boolean).join("・")}`}))].sort((a,b)=>b.d.localeCompare(a.d));
+  ...S.work.map(x=>({id:x.id,d:x.d,s:`${x.m}　${[x.t&&x.t+"分",x.c&&x.c+"kcal",x.k&&x.k+"km",x.l].filter(Boolean).join("・")}`})),...(S.steps||[]).map(x=>({id:x.id,d:x.d,s:"歩数　"+x.n.toLocaleString()+"歩"}))].sort((a,b)=>b.d.localeCompare(a.d));
  $("hist").innerHTML=all.length?all.map(x=>`<div class="item"><span><span class="sub">${esc(x.d)}</span><br>${esc(x.s)}</span><button data-del="${esc(x.id)}" aria-label="削除">✕</button></div>`).join(""):'<div class="sub">まだ記録がありません</div>';
 }
 
@@ -232,6 +239,8 @@ function renderGraph(){
  $("g3").innerHTML=dchart(days,dv(days,S.work,"t","sum"),"#2e9e6b",true);
  $("g4").innerHTML=dchart(days,dv(days,S.work,"c","sum"),"#e8a33d",true);
  $("g5").innerHTML=dchart(days,dv(days,S.meals||[],"k","sum"),"#c0563f",true);
+ $("g6").innerHTML=dchart(days,dv(days,S.steps||[],"n","sum"),"#3d8fe8",true);
+ $("g7").innerHTML=dchart(days,days.map(d=>{const O=dayOut(d),k=(S.meals||[]).filter(x=>x.d===d).reduce((a,x)=>a+(+x.k||0),0);return O&&k?Math.round(k-O.out):null}),"#7a6de8");
  const wkOf=d=>{const t=new Date(d+"T00:00:00");t.setDate(t.getDate()-(t.getDay()+6)%7);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
  const grp=(arr,key,agg)=>{const m={};arr.forEach(x=>{if(typeof x[key]==="number"){const k=gm==="month"?x.d.slice(0,7):wkOf(x.d);(m[k]=m[k]||[]).push(x[key])}});return Object.keys(m).sort().map(k=>{const v=m[k],s=v.reduce((a,c)=>a+c,0);return{d:k,y:Math.round((agg==="avg"?s/v.length:s)*10)/10}})};
  $("w1").innerHTML=chart(grp(S.body,"w","avg"),"#8a5cc2","");
@@ -240,7 +249,8 @@ function renderGraph(){
  $("w4").innerHTML=chart(grp(S.work,"c","sum"),"#e8a33d","");
  const mo=gm==="month",U=mo?"月":"週";
  $("gh").textContent=mo?"月ごとの推移":"週ごとの推移（月曜はじまり）";
- $("wt1").textContent=U+"平均の体重（kg）";$("wt2").textContent=U+"平均の体脂肪率（%）";$("wt3").textContent=U+"の運動時間（分・合計）";$("wt4").textContent=U+"の消費カロリー（kcal・合計）";
+ $("wt1").textContent=U+"平均の体重（kg）";$("wt2").textContent=U+"平均の体脂肪率（%）";$("wt3").textContent=U+"の運動時間（分・合計）";$("wt4").textContent=U+"の消費カロリー（kcal・合計）";$("wt5").textContent=U+"平均の歩数（歩/日）";
+ $("w5").innerHTML=chart(grp(S.steps||[],"n","avg"),"#3d8fe8","");
  document.querySelectorAll("[data-gm]").forEach(b=>b.classList.toggle("on",b.dataset.gm===gm));
 }
 const INFO={"ランニングマシン": "動くベルトの上を歩く・走る機械。画面で速度と傾斜を決める。サイドレールに立ってスタートを押し、ベルトが動いてから乗る。", "エアロバイク": "ふつうの自転車型。サドルにまたがり、ペダルをこぐ。サドルの高さは、ペダルが一番下のとき膝が軽く曲がるくらい。", "リカンベントバイク": "背もたれ付きの椅子に座り、足を前に出してこぐ自転車。腰や膝の負担が少ない。", "エリプティカル": "ペダルに立ち、足と取っ手を前後に動かす。スキーに近い動きで、膝への衝撃が少ない。", "レッグプレス＆カーフレイズ": "座って足でプレートを押す機械。足裏全体で押すと太もも・お尻、つま先だけで押すとふくらはぎ(カーフレイズ)。", "レッグエクステンション": "座って足首のパッドを、膝から前へ持ち上げる。太ももの前側に効く。", "シーテッドレッグカール": "座って足首のパッドを、下から後ろへ引く。太ももの裏側に効く。", "ラットプルダウン": "上のバーを握り、座って胸の前へ引き下げる。背中に効く。", "フライ": "座って、両腕を鳥の羽ばたきのように前で閉じる。胸に効く。", "チェストプレス": "座ってグリップを前に押し出す。胸と腕に効く。", "クランチ＆バック": "座って体を前に丸める(腹筋)、後ろへ反らす(背筋)を切り替えられる機械。", "スミスマシン": "レールに沿ってバーが上下する機械。スクワットやショルダープレスに使う。軽い重さから。", "アブドミナルボード": "斜めのボードに寝て、上体を起こす腹筋台。", "後屈台": "腰をパッドで支え、上体をゆっくり反らして戻す背筋台。反りすぎない。"};
@@ -268,6 +278,8 @@ function renderFood(){
  const T=target(),d=$("fd").value,items=(S.meals||[]).filter(x=>x.d===d),K=items.reduce((a,x)=>a+(+x.k||0),0),P=items.reduce((a,x)=>a+(+x.p||0),0);
  $("tgt").innerHTML=T?`体重${T.w}kgで計算：基礎代謝 約${Math.round(T.bmr)}kcal／維持 約${Math.round(T.tdee)}kcal<br><b>1日の目標 ${Math.round(T.goal)}kcal</b>（たんぱく質 約${Math.round(T.pro)}g）${T.limited?"<br>安全のため下限に合わせています。":""}`:"年齢と性別を入れると、目標カロリーが計算されます。";
  $("sum").innerHTML=`<div class="card stat"><span class="sub">摂取</span><b>${Math.round(K)}kcal</b></div>${T?`<div class="card stat"><span class="sub">残り</span><b>${Math.round(T.goal-K)}kcal</b></div>`:""}<div class="card stat"><span class="sub">たんぱく質</span><b>${Math.round(P)}g</b></div>`;
+ const O=dayOut(d);
+ $("bal").innerHTML=O?`<h2>この日の収支（概算）</h2><div class="row"><div class="stat"><span class="sub">摂取</span><b>${Math.round(K)}</b></div><div class="stat"><span class="sub">消費</span><b>${Math.round(O.out)}</b></div><div class="stat"><span class="sub">収支</span><b>${Math.round(K-O.out)}</b></div></div><div class="msg">消費＝基礎代謝×1.2（日常）${Math.round(O.base)}＋歩数${O.steps!==null?Math.round(O.walk):"（未記録）"}＋ほかの運動${Math.round(O.work)}（kcal）。歩数を記録した日は、ランニングマシンを歩数に含めます。マイナスが減量方向です。${K?"収支は脂肪 約"+Math.abs((K-O.out)/7200).toFixed(2)+"kg分の"+(K-O.out<0?"減少":"増加")+"にあたります。":"食事がまだ記録されていません。"}</div>`:'<h2>この日の収支</h2><div class="msg">年齢・性別と体重の記録を入れると表示されます。</div>';
  $("flist").innerHTML=items.length?MEALS.map(m=>{const g=items.filter(x=>x.t===m);return g.length?`<div class="sub" style="margin-top:6px">${m}　${Math.round(g.reduce((a,x)=>a+(+x.k||0),0))}kcal</div>`+g.map(x=>`<div class="item"><span>${esc(x.n)}<br><span class="sub">${Math.round(x.k)}kcal${x.p?"／たんぱく質"+x.p+"g":""}</span></span><button data-fx="${esc(x.id)}" aria-label="削除">✕</button></div>`).join(""):""}).join(""):'<div class="sub">まだ記録がありません</div>';
 }
 ["pa","ps","pl","pc"].forEach(id=>$(id).onchange=()=>{S.prof={age:num($("pa").value),sex:$("ps").value,act:$("pl").value,cut:$("pc").value===""?"":num($("pc").value)};persist();renderFood()});
@@ -276,7 +288,39 @@ function addMeal(n,k,p){S.meals=S.meals||[];S.meals.push({id:"m"+Date.now(),d:$(
 $("fadd").onclick=()=>{const f=FOODS[$("fm").value],q=parseFloat($("fq").value)||1;addMeal(f[0]+(q!==1?" ×"+q:""),Math.round(f[1]*q),Math.round(f[2]*q*10)/10)};
 $("madd").onclick=()=>{const k=num($("mk").value),n=$("mn").value.trim();if(k===""||!n){(k===""?$("mk"):$("mn")).focus();return}addMeal(n,k,num($("mp").value)||0);["mn","mk","mp"].forEach(i=>$(i).value="")};
 $("flist").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;S.meals=(S.meals||[]).filter(x=>x.id!==b.dataset.fx);persist();renderFood()};
-function render(){renderMenu();renderHist();renderGuide();renderFood()}
+/* steps, balance, goal, backup */
+$("sd").value=iso();
+$("saveS").onclick=()=>{const n=num($("sn").value);if(n===""){$("sn").focus();return}const d=$("sd").value;S.steps=(S.steps||[]).filter(x=>x.d!==d);S.steps.push({id:"s"+Date.now(),d,n:Math.round(n)});persist();$("sn").value="";render()};
+function dayOut(d){const w=latestW(),p=S.prof||{};if(!w||!p.age||!p.sex)return null;
+ const bmr=10*w+6.25*H-5*p.age+(p.sex==="m"?5:-161),st=(S.steps||[]).find(x=>x.d===d),walk=st?st.n*w*0.00058:0,
+ work=S.work.filter(x=>x.d===d&&typeof x.c==="number"&&!(st&&x.m==="ランニングマシン")).reduce((a,x)=>a+x.c,0);
+ return{base:bmr*1.2,walk,work,out:bmr*1.2+walk+work,steps:st?st.n:null}}
+function renderGoal(){
+ const g=S.goal||{};setv("gw",g.w||"");setv("gd",g.d||"");const w=latestW();
+ let t="目標体重と期限を入れると、必要なペースが計算されます。";
+ if(w&&g.w&&g.d){const days=Math.round((new Date(g.d+"T00:00:00")-new Date(iso()+"T00:00:00"))/864e5),diff=w-g.w;
+  if(diff<=0)t="目標体重に到達しています。";
+  else if(days<=0)t="期限を今日より後の日付にしてください。";
+  else{const wk=days/7,need=diff/wk;
+   t=`いま ${w}kg → 目標 ${g.w}kg（あと${diff.toFixed(1)}kg・${days}日）<br>必要なペース：<b>週 ${need.toFixed(2)}kg</b>（1日の赤字 約${Math.round(need*7200/7)}kcal）`;
+   if(need>1)t+="<br>週1kgを超えるペースは速すぎます。期限を延ばすか、目標を見直すのがおすすめです。";
+   else if(need>0.8)t+="<br>かなり速めのペースです。無理のない範囲で調整してください。";
+   const cutoff=new Date();cutoff.setDate(cutoff.getDate()-28);
+   const rec=S.body.filter(x=>typeof x.w==="number"&&new Date(x.d+"T00:00:00")>=cutoff).sort((a,c)=>a.d.localeCompare(c.d));
+   if(rec.length>=2){const t0=new Date(rec[0].d+"T00:00:00"),xs=rec.map(x=>(new Date(x.d+"T00:00:00")-t0)/6048e5),ys=rec.map(x=>x.w),n=xs.length,mx=xs.reduce((a,c)=>a+c,0)/n,my=ys.reduce((a,c)=>a+c,0)/n,den=xs.reduce((a,c)=>a+(c-mx)**2,0);
+    if(xs[n-1]>=1&&den>0){const sl=xs.reduce((a,c,i)=>a+(c-mx)*(ys[i]-my),0)/den;
+     t+=`<br>直近4週間のペース：週 ${Math.abs(sl).toFixed(2)}kg${sl<=0?"減":"増"}<br>このペースだと期限の体重は 約${(w+sl*wk).toFixed(1)}kg`}}
+   else t+="<br>体重の記録が1週間以上たまると、現在のペースも表示されます。"}}
+ $("gtxt").innerHTML=t}
+["gw","gd"].forEach(id=>$(id).onchange=()=>{S.goal={w:num($("gw").value),d:$("gd").value};persist();renderGoal()});
+let bkArm=false;
+$("bkx").onclick=async()=>{const o=JSON.parse(JSON.stringify(S));delete o.imgs;const t=JSON.stringify(o);$("bkt").value=t;$("bkt").select();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+ $("bkm").textContent=ok?"書き出してコピーしました。メモアプリなどに貼って保管してください。":"書き出しました。全部選択してコピーし、メモアプリなどに貼って保管してください。"};
+$("bki").onclick=()=>{let o=null;try{o=JSON.parse($("bkt").value)}catch(e){}
+ if(!o||!Array.isArray(o.body)||!Array.isArray(o.work)){bkArm=false;$("bkm").textContent="読み込めません。書き出したデータをそのまま貼ってください。";return}
+ if(!bkArm){bkArm=true;$("bkm").textContent="いまの記録が置き換わります。よければ、もう一度「読み込む」を押してください。";return}
+ bkArm=false;const im=S.imgs;S=Object.assign({body:[],work:[],checks:{}},o);if(im&&!S.imgs)S.imgs=im;persist();render();$("bkm").textContent="読み込みました。"};
+function render(){renderMenu();renderHist();renderGuide();renderFood();renderGoal()}
 render();load();
 </script>
 <script type="module">
